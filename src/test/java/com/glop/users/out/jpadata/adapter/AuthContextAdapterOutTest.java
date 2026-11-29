@@ -1,9 +1,11 @@
 package com.glop.users.out.jpadata.adapter;
 
 import com.glop.users.domain.model.AuthContext;
+import com.glop.users.out.jpadata.entity.AdminEntity;
 import com.glop.users.out.jpadata.entity.ClientEntity;
 import com.glop.users.out.jpadata.entity.EmployeeEntity;
 import com.glop.users.out.jpadata.mapper.AuthContextOutMapper;
+import com.glop.users.out.jpadata.repository.AdminRepository;
 import com.glop.users.out.jpadata.repository.ClientRepository;
 import com.glop.users.out.jpadata.repository.EmployeeRepository;
 import org.junit.jupiter.api.Test;
@@ -28,6 +30,8 @@ class AuthContextAdapterOutTest {
     private ClientRepository clientRepository;
     @Mock
     private EmployeeRepository employeeRepository;
+    @Mock
+    private AdminRepository adminRepository;
     @InjectMocks
     private AuthContextAdapterOut adapter;
 
@@ -52,7 +56,19 @@ class AuthContextAdapterOutTest {
     }
 
     @Test
-    void testGetAdminContextIsNotImplementedYet() {
+    void testGetAdminContextShouldMapAdmin() {
+        AdminEntity admin = new AdminEntity();
+        AuthContext context = new AuthContext();
+        when(adminRepository.findOptionalByUser_UserId(USER_ID)).thenReturn(Optional.of(admin));
+        when(authContextOutMapper.toAuthContext(admin)).thenReturn(context);
+
+        assertThat(adapter.getAdminContext(USER_ID)).contains(context);
+    }
+
+    @Test
+    void testGetAdminContextShouldBeEmptyWhenUserIsNotAdmin() {
+        when(adminRepository.findOptionalByUser_UserId(USER_ID)).thenReturn(Optional.empty());
+
         assertThat(adapter.getAdminContext(USER_ID)).isEmpty();
     }
 }
