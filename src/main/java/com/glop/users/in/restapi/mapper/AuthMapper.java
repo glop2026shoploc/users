@@ -26,6 +26,11 @@ public interface AuthMapper {
     @Mapping(target = "password", source = "password")
     @Mapping(target = "encodedPassword", ignore = true)
     @Mapping(target = "dataUsageConsent", source = "dataUsageConsent")
+    @Mapping(target = "userImageUrl", ignore = true)
+    @Mapping(target = "roles", ignore = true)
+    @Mapping(target = "userClientModel", ignore = true)
+    @Mapping(target = "userAdminModel", ignore = true)
+    @Mapping(target = "userMerchantModel", ignore = true)
     UserModel toUserModel(UserCreationPayload userCreationPayload);
 
     @Mapping(target = "role", source = "role")

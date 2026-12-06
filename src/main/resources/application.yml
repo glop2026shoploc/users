@@ -36,4 +36,5 @@ spring:
 app:
   secret-key: ${APP_SECRET_KEY:}
   catalogue-url: ${CATALOGUE_URL:http://localhost:8085/api/catalogue}
+  random-user-url: ${RANDOM_USER_URL:https://randomuser.me/api/}
   expiration-time: 9000000

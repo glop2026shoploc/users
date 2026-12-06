@@ -26,7 +26,7 @@ public class AuthController {
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody CredentialsPayload credentialsPayload) {
         TokenResponse tokenResponse = authMapper.toTokenResponse(authPortIn.login(authMapper.toCredentialsModel(credentialsPayload)));
-        log.info("User account created successfully.");
+        log.info("User account logged successfully.");
         return tokenResponse;
     }
 }

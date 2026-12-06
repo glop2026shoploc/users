@@ -11,6 +11,11 @@ import org.mapstruct.ReportingPolicy;
 public interface UserOutMapper {
 
     /** Utilisateur sans mot de passe. */
+    @Mapping(target = "userImageUrl", ignore = true)
+    @Mapping(target = "roles", ignore = true)
+    @Mapping(target = "userClientModel", ignore = true)
+    @Mapping(target = "userAdminModel", ignore = true)
+    @Mapping(target = "userMerchantModel", ignore = true)
     @Mapping(target = "userId", source = "userId")
     @Mapping(target = "email", source = "email")
     @Mapping(target = "firstName", source = "firstName")
@@ -20,6 +25,11 @@ public interface UserOutMapper {
     UserModel toUserModel(UserEntity userEntity);
 
     /** Utilisateur avec son hash, pour le login. */
+    @Mapping(target = "userImageUrl", ignore = true)
+    @Mapping(target = "roles", ignore = true)
+    @Mapping(target = "userClientModel", ignore = true)
+    @Mapping(target = "userAdminModel", ignore = true)
+    @Mapping(target = "userMerchantModel", ignore = true)
     @Mapping(target = "userId", source = "user.userId")
     @Mapping(target = "email", source = "user.email")
     @Mapping(target = "firstName", source = "user.firstName")

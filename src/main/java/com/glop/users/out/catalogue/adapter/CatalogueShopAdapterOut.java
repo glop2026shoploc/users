@@ -1,4 +1,4 @@
-package com.glop.users.out.catalogue;
+package com.glop.users.out.catalogue.adapter;
 
 import com.glop.users.config.security.JwtUtils;
 import com.glop.users.domain.model.ShopkeeperModel;
@@ -8,6 +8,8 @@ import com.glop.users.domain.model.address.CityModel;
 import com.glop.users.domain.port.out.ShopPortOut;
 import com.glop.users.exception.CatalogueException;
 import com.glop.users.exception.credential.ShopAlreadyExistsException;
+import com.glop.users.out.catalogue.payload.request.CatalogueShopRequest;
+import com.glop.users.out.catalogue.payload.response.CatalogueShopResponse;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
