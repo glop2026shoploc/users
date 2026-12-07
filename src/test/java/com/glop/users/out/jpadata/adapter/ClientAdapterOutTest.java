@@ -7,6 +7,7 @@ import com.glop.users.out.jpadata.entity.CityEntity;
 import com.glop.users.out.jpadata.entity.ClientEntity;
 import com.glop.users.out.jpadata.entity.UserEntity;
 import com.glop.users.out.jpadata.mapper.ClientOutMapper;
+import com.glop.users.out.jpadata.mapper.ProfileOutMapper;
 import com.glop.users.out.jpadata.repository.CityRepository;
 import com.glop.users.out.jpadata.repository.ClientRepository;
 import com.glop.users.out.jpadata.repository.UserRepository;
@@ -22,6 +23,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -38,6 +40,8 @@ class ClientAdapterOutTest {
     private UserRepository userRepository;
     @Mock
     private CityRepository cityRepository;
+    @Mock
+    private ProfileOutMapper profileOutMapper;
     @InjectMocks
     private ClientAdapterOut adapter;
 
@@ -67,5 +71,30 @@ class ClientAdapterOutTest {
         when(clientRepository.findByUser_userId(USER_ID)).thenReturn(Optional.of(new ClientEntity()));
 
         assertThat(adapter.existsByUser(USER_ID)).isTrue();
+    }
+
+    @Test
+    void testExistsByUserShouldReturnFalseWhenNoClient() {
+        when(clientRepository.findByUser_userId(USER_ID)).thenReturn(Optional.empty());
+
+        assertThat(adapter.existsByUser(USER_ID)).isFalse();
+    }
+
+    @Test
+    void testFindUserClientByUserIdShouldMapClientWhenFound() {
+        ClientEntity entity = new ClientEntity();
+        UserModel.UserClientModel expected = UserModel.UserClientModel.builder().clientId(UUID.randomUUID()).build();
+        when(clientRepository.findOptionalByUser_UserId(USER_ID)).thenReturn(Optional.of(entity));
+        when(profileOutMapper.toUserClientModel(entity)).thenReturn(expected);
+
+        assertThat(adapter.findUserClientByUserId(USER_ID)).contains(expected);
+    }
+
+    @Test
+    void testFindUserClientByUserIdShouldReturnEmptyWhenNotClient() {
+        when(clientRepository.findOptionalByUser_UserId(USER_ID)).thenReturn(Optional.empty());
+
+        assertThat(adapter.findUserClientByUserId(USER_ID)).isEmpty();
+        verify(profileOutMapper, never()).toUserClientModel(any());
     }
 }
