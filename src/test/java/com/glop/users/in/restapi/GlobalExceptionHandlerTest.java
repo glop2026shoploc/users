@@ -1,6 +1,6 @@
 package com.glop.users.in.restapi;
 
-import com.glop.users.exception.CatalogueException;
+import com.glop.users.exception.catalogue.CatalogueException;
 import com.glop.users.exception.UnknownReferenceException;
 import com.glop.users.exception.UserNotFoundException;
 import com.glop.users.exception.credential.AlreadyRegisterException;

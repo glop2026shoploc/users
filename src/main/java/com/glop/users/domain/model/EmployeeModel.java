@@ -1,5 +1,6 @@
 package com.glop.users.domain.model;
 
+import com.glop.users.domain.model.address.AddressModel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -16,4 +17,5 @@ public class EmployeeModel {
     private UUID employeeId;
     private UUID shopId;
     private EmployeeRole role;
+    private AddressModel shopAddress;
 }

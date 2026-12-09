@@ -5,7 +5,7 @@ import com.glop.users.domain.model.ShopkeeperModel;
 import com.glop.users.domain.model.ShopkeeperStatus;
 import com.glop.users.domain.model.address.AddressModel;
 import com.glop.users.domain.model.address.CityModel;
-import com.glop.users.exception.CatalogueException;
+import com.glop.users.exception.catalogue.CatalogueException;
 import com.glop.users.exception.credential.ShopAlreadyExistsException;
 import com.glop.users.out.catalogue.adapter.CatalogueShopAdapterOut;
 import org.junit.jupiter.api.BeforeEach;

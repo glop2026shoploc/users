@@ -30,6 +30,10 @@ public class AddressPayload {
     @Schema(description = "Identifiant de la ville (référentiel)", requiredMode = Schema.RequiredMode.REQUIRED)
     private UUID cityId;
 
+    @NotNull
+    @Schema(description = "Nom de la ville", requiredMode = Schema.RequiredMode.NOT_REQUIRED)
+    private String city;
+
     @DecimalMin("-90")
     @DecimalMax("90")
     @Schema(description = "Latitude (WGS84), renseignée par l'autocomplétion d'adresse", example = "50.6292")

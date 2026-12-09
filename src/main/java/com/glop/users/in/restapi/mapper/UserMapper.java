@@ -10,7 +10,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
+@Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR, uses = {AddressMapper.class})
 public interface UserMapper {
 
     @Mapping(target = "userId", source = "userId")
@@ -32,6 +32,7 @@ public interface UserMapper {
     @Mapping(target = "cityName", source = "cityModel.name")
     AdminInfoPayload toAdminInfo(UserModel.UserAdminModel adminModel);
 
+    @Mapping(target = "addressPayload", source = "shopAddress")
     @Mapping(target = "shopId", source = "shopId")
     @Mapping(target = "employeeRole", source = "role")
     MerchantInfoPayload toMerchantInfo(EmployeeModel employeeModel);
