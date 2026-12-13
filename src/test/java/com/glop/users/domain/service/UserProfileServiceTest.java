@@ -28,6 +28,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -111,5 +112,55 @@ class UserProfileServiceTest {
         assertThat(profile.getUserMerchantModel().getShopAddress().getCityModel()).isEqualTo(lille);
         assertThat(profile.getUserAdminModel()).isEqualTo(admin);
         assertThat(profile.getUserImageUrl()).isNull();
+    }
+
+    private EmployeeModel givenUserIsOnlyMerchant() {
+        EmployeeModel employee = EmployeeModel.builder().employeeId(UUID.randomUUID()).shopId(UUID.randomUUID()).role(EmployeeRole.EMPLOYEE).build();
+        when(userPortOut.findById(USER_ID)).thenReturn(Optional.of(user()));
+        when(clientPortOut.findUserClientByUserId(USER_ID)).thenReturn(Optional.empty());
+        when(employeePortOut.findEmployeeByUserId(USER_ID)).thenReturn(Optional.of(employee));
+        when(adminPortOut.findAdminByUserId(USER_ID)).thenReturn(Optional.empty());
+        return employee;
+    }
+
+    @Test
+    void testGetUserInformationShouldKeepMerchantRoleWhenShopIsUnknown() {
+        EmployeeModel employee = givenUserIsOnlyMerchant();
+        when(shopPortOut.findById(employee.getShopId())).thenReturn(Optional.empty());
+
+        UserModel profile = service.getUserInformation(USER_ID);
+
+        assertThat(profile.getRoles()).containsExactly(UserRole.MERCHANT);
+        assertThat(profile.getUserMerchantModel().getShopAddress()).isNull();
+        verifyNoInteractions(cityPortOut);
+    }
+
+    @Test
+    void testGetUserInformationShouldLeaveCityNullWhenCityIsUnknown() {
+        EmployeeModel employee = givenUserIsOnlyMerchant();
+        UUID cityId = UUID.randomUUID();
+        ShopkeeperModel shop = new ShopkeeperModel();
+        shop.setAddress(AddressModel.builder().road("rue Nationale")
+                .cityModel(CityModel.builder().id(cityId).build()).build());
+        when(shopPortOut.findById(employee.getShopId())).thenReturn(Optional.of(shop));
+        when(cityPortOut.findById(cityId)).thenReturn(Optional.empty());
+
+        UserModel profile = service.getUserInformation(USER_ID);
+
+        assertThat(profile.getUserMerchantModel().getShopAddress().getRoad()).isEqualTo("rue Nationale");
+        assertThat(profile.getUserMerchantModel().getShopAddress().getCityModel()).isNull();
+    }
+
+    @Test
+    void testGetUserInformationWithoutAnyRoleShouldReturnEmptyRoles() {
+        when(userPortOut.findById(USER_ID)).thenReturn(Optional.of(user()));
+        when(clientPortOut.findUserClientByUserId(USER_ID)).thenReturn(Optional.empty());
+        when(employeePortOut.findEmployeeByUserId(USER_ID)).thenReturn(Optional.empty());
+        when(adminPortOut.findAdminByUserId(USER_ID)).thenReturn(Optional.empty());
+
+        UserModel profile = service.getUserInformation(USER_ID);
+
+        assertThat(profile.getRoles()).isEmpty();
+        verifyNoInteractions(shopPortOut, cityPortOut);
     }
 }

@@ -1,6 +1,7 @@
 package com.glop.users.in.restapi;
 
 import com.glop.users.exception.catalogue.CatalogueException;
+import com.glop.users.exception.catalogue.CatalogueNotFoundException;
 import com.glop.users.exception.UnknownReferenceException;
 import com.glop.users.exception.UserNotFoundException;
 import com.glop.users.exception.credential.AlreadyRegisterException;
@@ -35,6 +36,14 @@ class GlobalExceptionHandlerTest {
 
         assertThat(problem.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY.value());
         assertThat(problem.getDetail()).isEqualTo("Service catalogue injoignable.");
+    }
+
+    @Test
+    void testCatalogueNotFoundExceptionShouldReturn404() {
+        ProblemDetail problem = handler.handleCatalogueNotFound(new CatalogueNotFoundException("Magasin non trouvé."));
+
+        assertThat(problem.getStatus()).isEqualTo(HttpStatus.NOT_FOUND.value());
+        assertThat(problem.getDetail()).isEqualTo("Magasin non trouvé.");
     }
 
     @Test
