@@ -9,6 +9,7 @@ import org.mapstruct.ReportingPolicy;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface EmployeeOutMapper {
 
+    @Mapping(target = "shopAddress", ignore = true)
     @Mapping(target = "employeeId", source = "employeeId")
     @Mapping(target = "shopId", source = "shopId")
     @Mapping(target = "role", source = "role")

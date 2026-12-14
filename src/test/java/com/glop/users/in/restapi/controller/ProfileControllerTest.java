@@ -7,6 +7,7 @@ import com.glop.users.domain.model.UserModel;
 import com.glop.users.domain.model.UserRole;
 import com.glop.users.domain.model.address.CityModel;
 import com.glop.users.domain.port.in.ProfilePortIn;
+import com.glop.users.in.restapi.mapper.AddressMapperImpl;
 import com.glop.users.in.restapi.mapper.UserMapperImpl;
 import com.glop.users.in.restapi.payload.user.UserInfoPayload;
 import com.glop.users.in.restapi.payload.user.UserRoleEnum;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.UUID;
@@ -39,11 +41,14 @@ class ProfileControllerTest {
         user.setRoles(List.of(UserRole.CLIENT, UserRole.MERCHANT));
         user.setUserClientModel(new UserModel.UserClientModel(UUID.randomUUID(),
                 CityModel.builder().id(CITY_ID).name("Lille").build()));
-        user.setUserMerchantModel(new EmployeeModel(UUID.randomUUID(), SHOP_ID, EmployeeRole.OWNER));
+        user.setUserMerchantModel(EmployeeModel.builder().employeeId(UUID.randomUUID()).shopId(SHOP_ID).role(EmployeeRole.OWNER).build());
         when(profilePortIn.getUserInformation(USER_ID)).thenReturn(user);
         CustomUserDetails me = CustomUserDetails.builder().userId(USER_ID).email("jean@glop.fr").authorities(List.of()).build();
 
-        UserInfoPayload payload = new ProfileController(profilePortIn, new UserMapperImpl()).getMyProfile(me);
+        UserMapperImpl userMapper = new UserMapperImpl();
+        ReflectionTestUtils.setField(userMapper, "addressMapper", new AddressMapperImpl());
+
+        UserInfoPayload payload = new ProfileController(profilePortIn, userMapper).getMyProfile(me);
 
         assertThat(payload.getUserId()).isEqualTo(USER_ID);
         assertThat(payload.getFirstName()).isEqualTo("Jean");

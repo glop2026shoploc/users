@@ -23,6 +23,7 @@ public interface AddressMapper {
     @Mapping(target = "number", source = "number")
     @Mapping(target = "complement", source = "complement")
     @Mapping(target = "cityId", source = "cityModel.id")
+    @Mapping(target = "city", source = "cityModel.name")
     AddressPayload toAddressPayload(AddressModel addressModel);
 
     /** Le client n'envoie que l'id de la ville : le reste vient du référentiel. */

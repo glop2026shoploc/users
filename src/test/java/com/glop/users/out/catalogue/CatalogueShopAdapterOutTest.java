@@ -5,7 +5,8 @@ import com.glop.users.domain.model.ShopkeeperModel;
 import com.glop.users.domain.model.ShopkeeperStatus;
 import com.glop.users.domain.model.address.AddressModel;
 import com.glop.users.domain.model.address.CityModel;
-import com.glop.users.exception.CatalogueException;
+import com.glop.users.exception.catalogue.CatalogueException;
+import com.glop.users.exception.catalogue.CatalogueNotFoundException;
 import com.glop.users.exception.credential.ShopAlreadyExistsException;
 import com.glop.users.out.catalogue.adapter.CatalogueShopAdapterOut;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -146,5 +148,65 @@ class CatalogueShopAdapterOutTest {
         server.expect(requestTo(URL + "/shops")).andRespond(withStatus(HttpStatus.CREATED));
 
         assertThatThrownBy(() -> adapter.create(shop)).isInstanceOf(CatalogueException.class);
+    }
+
+    private static String shopUrl() {
+        return URL + "/shops/" + SHOP_ID + "?requireValidation=false";
+    }
+
+    @Test
+    void testFindByIdShouldFetchShopWithoutValidationAndMapIt() {
+        server.expect(requestTo(shopUrl()))
+                .andExpect(method(HttpMethod.GET))
+                .andExpect(header("Authorization", "Bearer " + SERVICE_TOKEN))
+                .andRespond(withSuccess("""
+                        {"shopId":"%s","name":"MonCommerce","siret":"12345678900013","categoryIds":["%s"],
+                         "address":{"addressId":"%s","road":"rue de la République","number":"12 bis",
+                                    "complement":"Bât. B","cityId":"%s",
+                                    "latitude":50.6292,"longitude":3.0573},
+                         "status":"WAITING"}
+                        """.formatted(SHOP_ID, CATEGORY_ID, ADDRESS_ID, CITY_ID), MediaType.APPLICATION_JSON));
+
+        Optional<ShopkeeperModel> found = adapter.findById(SHOP_ID);
+
+        server.verify();
+        assertThat(found).isPresent();
+        assertThat(found.get().getShopId()).isEqualTo(SHOP_ID);
+        assertThat(found.get().getStatus()).isEqualTo(ShopkeeperStatus.WAITING);
+        assertThat(found.get().getAddress().getRoad()).isEqualTo("rue de la République");
+        assertThat(found.get().getAddress().getCityModel().getId()).isEqualTo(CITY_ID);
+        assertThat(found.get().getAddress().getLatitude()).isEqualTo(50.6292);
+    }
+
+    @Test
+    void testFindByIdShouldReturnEmptyWhenShopIsUnknown() {
+        server.expect(requestTo(shopUrl())).andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThat(adapter.findById(SHOP_ID)).isEmpty();
+    }
+
+    @Test
+    void testFindByIdShouldThrowCatalogueExceptionOnServerError() {
+        server.expect(requestTo(shopUrl())).andRespond(withServerError());
+
+        assertThatThrownBy(() -> adapter.findById(SHOP_ID))
+                .isInstanceOf(CatalogueException.class)
+                .isNotInstanceOf(CatalogueNotFoundException.class);
+    }
+
+    @Test
+    void testFindByIdShouldThrowCatalogueExceptionWhenUnreachable() {
+        server.expect(requestTo(shopUrl())).andRespond(withException(new java.net.ConnectException("refused")));
+
+        assertThatThrownBy(() -> adapter.findById(SHOP_ID))
+                .isInstanceOf(CatalogueException.class)
+                .hasCauseInstanceOf(ResourceAccessException.class);
+    }
+
+    @Test
+    void testFindByIdShouldThrowCatalogueExceptionOnEmptyBody() {
+        server.expect(requestTo(shopUrl())).andRespond(withSuccess());
+
+        assertThatThrownBy(() -> adapter.findById(SHOP_ID)).isInstanceOf(CatalogueException.class);
     }
 }

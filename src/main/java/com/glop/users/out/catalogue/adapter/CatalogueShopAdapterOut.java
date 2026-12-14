@@ -6,7 +6,8 @@ import com.glop.users.domain.model.ShopkeeperStatus;
 import com.glop.users.domain.model.address.AddressModel;
 import com.glop.users.domain.model.address.CityModel;
 import com.glop.users.domain.port.out.ShopPortOut;
-import com.glop.users.exception.CatalogueException;
+import com.glop.users.exception.catalogue.CatalogueException;
+import com.glop.users.exception.catalogue.CatalogueNotFoundException;
 import com.glop.users.exception.credential.ShopAlreadyExistsException;
 import com.glop.users.out.catalogue.payload.request.CatalogueShopRequest;
 import com.glop.users.out.catalogue.payload.response.CatalogueShopResponse;
@@ -18,6 +19,9 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Predicate;
 
 /** Création des magasins via l'API REST du service catalogue. */
 @Component
@@ -56,6 +60,29 @@ public class CatalogueShopAdapterOut implements ShopPortOut {
         return toModel(response);
     }
 
+    @Override
+    public Optional<ShopkeeperModel> findById(UUID shopId) {
+        CatalogueShopResponse response;
+        try {
+            response = restClient.get()
+                    .uri("/shops/"+shopId+"?requireValidation=false")
+                    .headers(h -> h.setBearerAuth(jwtUtils.generateServiceToken()))
+                    .retrieve()
+                    .onStatus(Predicate.isEqual(HttpStatus.NOT_FOUND), (request, res) -> {
+                        throw new CatalogueNotFoundException("Magasin non trouvé.");
+                    })
+                    .body(CatalogueShopResponse.class);
+        } catch (RestClientException e) {
+            throw new CatalogueException("Service catalogue injoignable.", e);
+        }catch (CatalogueNotFoundException e) {
+            return Optional.empty();
+        }
+        if (response == null) {
+            throw new CatalogueException("Réponse vide du service catalogue.");
+        }
+        return Optional.ofNullable(response).map(this::toModel);
+    }
+
     private static CatalogueShopRequest toRequest(ShopkeeperModel shop) {
         AddressModel address = shop.getAddress();
         return new CatalogueShopRequest(
@@ -66,7 +93,7 @@ public class CatalogueShopAdapterOut implements ShopPortOut {
                         address.getCityModel().getId(), address.getLatitude(), address.getLongitude()));
     }
 
-    private static ShopkeeperModel toModel(CatalogueShopResponse response) {
+    private ShopkeeperModel toModel(CatalogueShopResponse response) {
         ShopkeeperModel model = new ShopkeeperModel();
         model.setShopId(response.shopId());
         model.setCompanyName(response.name());

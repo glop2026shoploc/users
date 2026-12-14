@@ -2,12 +2,9 @@ package com.glop.users.domain.service;
 
 import com.glop.users.domain.model.UserModel;
 import com.glop.users.domain.model.UserRole;
+import com.glop.users.domain.model.address.AddressModel;
 import com.glop.users.domain.port.in.ProfilePortIn;
-import com.glop.users.domain.port.out.AdminPortOut;
-import com.glop.users.domain.port.out.ClientPortOut;
-import com.glop.users.domain.port.out.EmployeePortOut;
-import com.glop.users.domain.port.out.UserImagePortOut;
-import com.glop.users.domain.port.out.UserPortOut;
+import com.glop.users.domain.port.out.*;
 import com.glop.users.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -24,6 +21,8 @@ public class UserProfileService implements ProfilePortIn {
     private final ClientPortOut clientPortOut;
     private final EmployeePortOut employeePortOut;
     private final AdminPortOut adminPortOut;
+    private final ShopPortOut shopPortOut;
+    private final CityPortOut cityPortOut;
 
     @Override
     public UserModel getUserInformation(UUID userId) {
@@ -35,8 +34,15 @@ public class UserProfileService implements ProfilePortIn {
             userModel.setUserClientModel(client);
         });
         employeePortOut.findEmployeeByUserId(userId).ifPresent(employee -> {
+            shopPortOut.findById(employee.getShopId())
+                    .ifPresent(shop->{
+                            AddressModel address = shop.getAddress();
+                            address.setCityModel(cityPortOut.findById(address.getCityModel().getId()).orElse(null));
+                            employee.setShopAddress(address);
+                    });
             roles.add(UserRole.MERCHANT);
             userModel.setUserMerchantModel(employee);
+
         });
         adminPortOut.findAdminByUserId(userId).ifPresent(admin -> {
             roles.add(UserRole.ADMIN);

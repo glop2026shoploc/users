@@ -10,7 +10,9 @@ import com.glop.users.in.restapi.payload.user.ClientInfoPayload;
 import com.glop.users.in.restapi.payload.user.MerchantInfoPayload;
 import com.glop.users.in.restapi.payload.user.UserInfoPayload;
 import com.glop.users.in.restapi.payload.user.UserRoleEnum;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.net.URI;
 import java.net.URL;
@@ -24,7 +26,14 @@ class UserMapperTest {
     private static final UUID CITY_ID = UUID.randomUUID();
     private static final UUID SHOP_ID = UUID.randomUUID();
 
-    private final UserMapper mapper = new UserMapperImpl();
+    private UserMapper mapper;
+
+    @BeforeEach
+    void setUp() {
+        UserMapperImpl impl = new UserMapperImpl();
+        ReflectionTestUtils.setField(impl, "addressMapper", new AddressMapperImpl());
+        mapper = impl;
+    }
 
     private static CityModel lille() {
         return CityModel.builder().id(CITY_ID).name("Lille").build();
