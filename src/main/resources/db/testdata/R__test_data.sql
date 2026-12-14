@@ -1,35 +1,17 @@
 -- =========================================================
---  Données de test — chargées UNIQUEMENT avec le profil "local"
---  (spring.flyway.locations dans application-local.yml).
---  Script répétable : Flyway le rejoue quand son contenu change,
---  ON CONFLICT DO NOTHING évite les doublons.
---  Ids fixes pour pouvoir les utiliser directement dans Postman / le front.
+--  Données de test — chargées UNIQUEMENT en dev (profil "local", application-local).
+--  Comptes avec mot de passe connu, commandes, soldes… : jamais sur le serveur.
+--  Le contenu du site (commerces, produits, villes…) est dans db/data.
 -- =========================================================
 
-INSERT INTO country (country_id, name)
-VALUES ('00000000-0000-0000-0000-000000000001', 'Pays Imaginaire')
-ON CONFLICT DO NOTHING;
-
-INSERT INTO city (city_id, name, zip_code, country_id)
-VALUES ('00000000-0000-0000-0000-000000000101', 'Ville Imaginaire', '99250', '00000000-0000-0000-0000-000000000001')
-ON CONFLICT DO NOTHING;
-
 -- ---------------------------------------------------------
---  Lille : un client et trois commerçants (magasins dans les données de test de catalogue,
+--  Lille : un client et trois commerçants (magasins dans le contenu du catalogue (db/data),
 --  mêmes shop_id). Mot de passe de tous ces comptes : Motdepasse1!
 --    client@lille.fr       client de Lille
 --    meert@test.fr         Meert
 --    nottinghill@test.fr   Notting Hill Coffee
 --    furet@test.fr         Le Furet du Nord
 -- ---------------------------------------------------------
-
-INSERT INTO country (country_id, name)
-VALUES ('00000000-0000-0000-0000-000000000002', 'France')
-ON CONFLICT DO NOTHING;
-
-INSERT INTO city (city_id, name, zip_code, country_id)
-VALUES ('00000000-0000-0000-0000-000000000102', 'Lille', '59000', '00000000-0000-0000-0000-000000000002')
-ON CONFLICT DO NOTHING;
 
 INSERT INTO users (user_id, email, first_name, last_name, data_usage_consent)
 VALUES ('00000000-0000-0000-0000-000000000501', 'client@lille.fr', 'Julie', 'Lille', true),
