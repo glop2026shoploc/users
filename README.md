@@ -17,6 +17,7 @@ Microservice **gestion des utilisateurs** du projet glop — Spring Boot (Java 2
 - [Lancer l'application en local](#lancer-lapplication-en-local)
 - [Arrêter](#arrêter)
 - [Base de données](#base-de-données)
+- [Données](#données)
 - [Configuration](#configuration)
 - [Tests et build](#tests-et-build)
 - [Docker et CI](#docker-et-ci)
@@ -44,6 +45,7 @@ Maven n'a pas besoin d'être installé : utiliser `./mvnw` (ou `mvnw.cmd` sous W
 ```bash
 git clone https://github.com/glop2026shoploc/users.git
 cd users
+cp .env.example .env         # puis compléter APP_SECRET_KEY (voir Configuration)
 # Pas besoin de docker compose up -d qui démarre PostgreSQL car nous avons la dépendance spring compose
 ./mvnw spring-boot:run      # démarre l'application
 ```
@@ -76,7 +78,7 @@ docker compose up -d
 ./mvnw spring-boot:run
 ```
 
-**Ce que ça fait :** compile le code et démarre Spring Boot sur le port **8081**. Au démarrage, l'application se connecte à la base et **Flyway** applique les migrations SQL manquantes (`src/main/resources/db/migration`).
+**Ce que ça fait :** compile le code et démarre Spring Boot sur le port **8081**. Au démarrage, l'application se connecte à la base et **Flyway** applique les migrations SQL manquantes et charge les données (voir [Données](#données)).
 
 ### 3. Vérifier
 
@@ -115,26 +117,42 @@ docker compose exec users-db psql -U users -d users
 
 ---
 
+## Données
+
+Flyway lit trois dossiers de `src/main/resources/db/` (scripts répétables `R__…sql` pour les données : rejoués quand leur contenu change, `ON CONFLICT DO NOTHING` contre les doublons) :
+
+| Dossier | Contenu | Chargé |
+|---|---|---|
+| `migration` | structure de la base (`V…sql`, jamais modifiés après merge) | partout |
+| `data` | **contenu du site** : pays et villes (Lille, Ville Imaginaire), client **Jean Dupont** (`jean.dupont@shoploc.fr`, mot de passe à demander à l'équipe : seul son hash est dans le repo) | partout : dev, Docker, serveur |
+| `testdata` | **données pour tester** : comptes `client@lille.fr`, `meert@test.fr`, `nottinghill@test.fr`, `furet@test.fr` et `admin@test.fr`, mot de passe `Motdepasse1!` | en dev seulement (profil `local`) |
+
+Règle : « ça doit apparaître sur le site ? » → `data`. « c'est pour tester ? » → `testdata`. Pour modifier une ligne déjà chargée, ajouter un `UPDATE` dans le script (un `INSERT` existant n'est pas rejoué sur une ligne qui existe).
+
+---
+
 ## Configuration
 
-Fichier `src/main/resources/application.yml` (ou `.properties`). Les valeurs sont écrites ainsi :
+L'application lit un fichier **`.env`** à la racine du repo (`spring.config.import: optional:file:.env`). Il n'est **jamais commité** : le créer à partir du modèle.
 
-```yaml
-spring:
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/users}
-    username: ${SPRING_DATASOURCE_USERNAME:users}
-    password: ${SPRING_DATASOURCE_PASSWORD:users}
-server:
-  port: 8081
+```bash
+cp .env.example .env
 ```
 
-`${VARIABLE:valeur}` = « la variable d'environnement si elle existe, sinon la valeur par défaut ».
+| Variable | Rôle | En dev |
+|---|---|---|
+| `APP_SECRET_KEY` | clé de signature des JWT, **la même** dans users, catalogue, commande et fidelity (32 caractères minimum) | obligatoire |
+| `spring.profiles.active=local` | active le profil `local` : ajoute les données de test (`db/testdata`) | à mettre |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | connexion à la base | inutile : `spring-boot-docker-compose` se connecte à la base du `compose.yaml` |
+| `CATALOGUE_URL` | API catalogue (création des commerces) | `http://localhost:8085/api/catalogue` par défaut |
+| `RANDOM_USER_URL` | avatars (randomuser.me) | valeur par défaut |
 
-| Où tourne l'app | Valeurs utilisées |
+`${VARIABLE:valeur}` dans `application.yml` = « la variable si elle existe, sinon la valeur par défaut ».
+
+| Où tourne l'app | Configuration utilisée |
 |---|---|
-| IDE / `./mvnw` | valeurs par défaut → base du `compose.yaml` |
-| Docker (glop-infra, prod) | variables `SPRING_DATASOURCE_*` et `SERVER_PORT=8080` définies dans `glop-infra/users/docker-compose.yml` |
+| IDE / `./mvnw` | `.env` du repo + valeurs par défaut de `application.yml` (et `application-local.yml` avec le profil `local`) |
+| Docker (glop-infra, serveur) | variables du `glop-infra/users/docker-compose.yml` et de son `.env` ; pas de profil `local` |
 
 Le code ne change jamais d'un environnement à l'autre : seules les variables changent.
 
@@ -148,8 +166,7 @@ Le code ne change jamais d'un environnement à l'autre : seules les variables ch
 | `./mvnw clean package` | compile + tests + crée le jar dans `target/` |
 | `./mvnw clean package -DskipTests` | crée le jar sans lancer les tests |
 
-Les tests d'intégration (`@SpringBootTest`) ont besoin d'une base PostgreSQL :
-- **avec Testcontainers** : un PostgreSQL temporaire est lancé automatiquement (Docker doit tourner) ;
+Les tests utilisent une base **H2 en mémoire** (`src/test/resources/application-test.yml`, Flyway désactivé) : pas besoin de Docker.
 
 
 ---
